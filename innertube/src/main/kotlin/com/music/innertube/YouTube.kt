@@ -118,12 +118,12 @@ object YouTube {
         set(value) {
             innerTube.useLoginForBrowse = value
         }
-
     var ipVersion: com.music.innertube.models.IpVersion
         get() = innerTube.ipVersion
         set(value) {
             innerTube.ipVersion = value
         }
+
 
     suspend fun refreshVisitorData(): Result<String> = visitorData().onSuccess {
         visitorData = it
@@ -607,8 +607,7 @@ object YouTube {
                         ?: content.musicPlaylistShelfRenderer?.continuations?.getContinuation()
                         ?: content.musicShelfRenderer?.contents?.getContinuation()
                         ?: content.musicShelfRenderer?.continuations?.getContinuation()
-                } ?: response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
-                    ?.continuations?.getContinuation(),
+                },
             continuation = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
                 ?.continuations?.getContinuation(),
             related = related?.ifEmpty { null }
@@ -632,12 +631,7 @@ object YouTube {
             setLogin = true
         ).body<BrowseResponse>()
 
-        val mainContents: List<MusicShelfRenderer.Content> = response.continuationContents?.sectionListContinuation?.contents
-            ?.mapNotNull { content: SectionListRenderer.Content -> 
-                content.musicPlaylistShelfRenderer?.contents ?: content.musicShelfRenderer?.contents 
-            }
-            ?.flatten()
-            ?: emptyList()
+        val mainContents: List<MusicShelfRenderer.Content> = emptyList()
 
         val shelfContents: List<MusicShelfRenderer.Content> =
             response.continuationContents?.musicPlaylistShelfContinuation?.contents ?: emptyList()
@@ -656,10 +650,6 @@ object YouTube {
 
         val nextContinuation = if (songs.isEmpty()) null else {
             response.continuationContents
-                ?.sectionListContinuation
-                ?.continuations
-                ?.getContinuation()
-                ?: response.continuationContents
                     ?.musicPlaylistShelfContinuation
                     ?.continuations
                     ?.getContinuation()
@@ -690,12 +680,12 @@ object YouTube {
             ?.tabRenderer?.content?.sectionListRenderer?.continuations?.getContinuation()
         val sectionListRender = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer
-        val sections = sectionListRender?.contents!!
+        val sections = sectionListRender?.contents.orEmpty()
             .mapNotNull { it.musicCarouselShelfRenderer }
             .mapNotNull {
                 HomePage.Section.fromMusicCarouselShelfRenderer(it)
             }.toMutableList()
-        val chips = sectionListRender.header?.chipCloudRenderer?.chips?.mapNotNull { HomePage.Chip.fromChipCloudChipRenderer(it) }
+        val chips = sectionListRender?.header?.chipCloudRenderer?.chips?.mapNotNull { HomePage.Chip.fromChipCloudChipRenderer(it) }
         HomePage(chips, sections, continuation)
     }
 

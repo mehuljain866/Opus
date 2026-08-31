@@ -804,3 +804,11 @@ val LiquidGlassPlayerEnabledKey = booleanPreferencesKey("liquidGlassPlayerEnable
 val LiquidGlassMiniPlayerEnabledKey = booleanPreferencesKey("liquidGlassMiniPlayerEnabled")
 val LiquidGlassNavBarEnabledKey = booleanPreferencesKey("liquidGlassNavBarEnabled")
 val UseFloatingNavBarKey = booleanPreferencesKey("useFloatingNavBar")
+
+enum class PlaybackEngine {
+    POTOKEN,
+    BRAVEPIPE,
+    AUTO,
+}
+
+val PlaybackEngineKey = stringPreferencesKey("playbackEngine")

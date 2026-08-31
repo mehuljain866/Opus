@@ -57,7 +57,7 @@ jobs:
           mkdir -p app/keystore
           echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.keystore
 
-      - name: Build and Sign Release APK (Push to main / Dispatch / Tag)
+      - name: Build APKs (Universal Debug & Release)
         env:
           STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
@@ -66,7 +66,13 @@ jobs:
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
           GH_CLIENT_ID: ${{ secrets.GH_CLIENT_ID }}
           GH_CLIENT_SECRET: ${{ secrets.GH_CLIENT_SECRET }}
-        run: ./gradlew assembleUniversalGmsRelease
+        run: |
+          chmod +x ./gradlew
+          if [ "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" != "" ]; then
+            ./gradlew assembleUniversalGmsRelease assembleUniversalFossRelease || ./gradlew assembleUniversalFossDebug assembleUniversalGmsDebug
+          else
+            ./gradlew assembleUniversalFossDebug assembleUniversalGmsDebug
+          fi
 
       - name: Rename and Organize APKs
         run: |
@@ -74,7 +80,8 @@ jobs:
           echo "App Version: $VERSION_NAME"
           mkdir -p app/build/outputs/apk/release-artifacts
           find app/build/outputs/apk/ -name "*.apk" ! -path "*/release-artifacts/*" | while read -r apk_path; do
-              target_name="Echo-${VERSION_NAME}-Universal.apk"
+              base_name=$(basename "$apk_path")
+              target_name="Opus-${VERSION_NAME}-${base_name}"
               cp "$apk_path" "app/build/outputs/apk/release-artifacts/$target_name"
               echo "Copied $apk_path -> app/build/outputs/apk/release-artifacts/$target_name"
           done
@@ -82,7 +89,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Echo-Universal
+          name: Opus-APKs
           path: app/build/outputs/apk/release-artifacts/*.apk
 
       - name: Parse Release Info
